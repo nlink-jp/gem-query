@@ -46,7 +46,7 @@ PLATFORMS := \
 ## build: Build for the current platform (CGO required for DuckDB)
 build:
 	@mkdir -p $(DIST_DIR)
-	CGO_ENABLED=1 go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY) .
+	CGO_ENABLED=1 go build -trimpath $(LDFLAGS) -o $(DIST_DIR)/$(BINARY) .
 	@scripts/codesign-darwin.sh $(DIST_DIR)/$(BINARY) "$(CODESIGN_IDENTITY)"
 
 ## build-all: Cross-compile for all target platforms
@@ -55,7 +55,7 @@ build-all: build-darwin build-linux build-windows
 ## build-darwin: Compile darwin/arm64 (macOS host only; arm64-only policy, no Intel)
 build-darwin:
 	@mkdir -p $(DIST_DIR)
-	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-darwin-arm64 .
+	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -trimpath $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-darwin-arm64 .
 	@scripts/codesign-darwin.sh $(DIST_DIR)/$(BINARY)-darwin-arm64 "$(CODESIGN_IDENTITY)" "$(BINARY)"
 
 ## build-linux: Compile linux/amd64 and linux/arm64 inside a container
@@ -114,18 +114,18 @@ build-linux-native:
 	@echo "Building linux/amd64..."
 	@if [ "$$(uname -m)" = "aarch64" ]; then \
 		GOOS=linux GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-linux-gnu-gcc \
-			go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-linux-amd64 .; \
+			go build -trimpath $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-linux-amd64 .; \
 	else \
 		GOOS=linux GOARCH=amd64 CGO_ENABLED=1 \
-			go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-linux-amd64 .; \
+			go build -trimpath $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-linux-amd64 .; \
 	fi
 	@echo "Building linux/arm64..."
 	@if [ "$$(uname -m)" = "x86_64" ]; then \
 		GOOS=linux GOARCH=arm64 CGO_ENABLED=1 CC=aarch64-linux-gnu-gcc \
-			go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-linux-arm64 .; \
+			go build -trimpath $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-linux-arm64 .; \
 	else \
 		GOOS=linux GOARCH=arm64 CGO_ENABLED=1 \
-			go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-linux-arm64 .; \
+			go build -trimpath $(LDFLAGS) -o $(DIST_DIR)/$(BINARY)-linux-arm64 .; \
 	fi
 
 ## build-windows: Compile windows/amd64 inside a container
@@ -144,7 +144,7 @@ build-windows:
 			&& make vuln-windows-mingw \
 			&& GOOS=windows GOARCH=amd64 CGO_ENABLED=1 \
 			CC=x86_64-w64-mingw32ucrt-gcc CXX=x86_64-w64-mingw32ucrt-g++ \
-			go build -ldflags "-X main.version=$(VERSION)" -o $(DIST_DIR)/$(BINARY)-windows-amd64.exe .'
+			go build -trimpath -ldflags "-X main.version=$(VERSION)" -o $(DIST_DIR)/$(BINARY)-windows-amd64.exe .'
 
 ## vuln: known vulnerabilities in the modules and the standard library the
 ## darwin build uses (govulncheck). `package` depends on it, so a release
@@ -220,6 +220,7 @@ verify-release:
 		if [ "$$got" != "$$want" ]; then \
 			echo "verify-release: FAIL — $$f holds $$got; expected $$want"; exit 1; fi; \
 	done
+	@scripts/verify-build-paths.py "$(DIST_DIR)" "$(VERSION)"
 	@echo "verify-release: OK ($(VERSION), notarized, unpacks, runs, reports its version, clean linux archives)"
 
 ## test: Run the full test suite
