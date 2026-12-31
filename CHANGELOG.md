@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   archive that does.
 - Linux archives record `root:root` as the owner of every file. They named the
   account that built them.
+- `golang.org/x/net` is v0.64.0, which fixes GO-2026-7051 (excessive CPU use
+  while processing internationalized host names) and GO-2026-7052.
+  `govulncheck` reports the calls as reachable from this tool.
+- The Linux and Windows builds in a container use Go 1.27.5, as the macOS build
+  does. Go 1.27.4 there carried GO-2026-7038, GO-2026-7049, GO-2026-7051 and
+  GO-2026-7052 in its standard library.
 
 ## [0.6.3] - 2026-11-24
 
